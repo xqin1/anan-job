@@ -9,7 +9,8 @@ const cron = require('node-cron');
 const storage = require('../utils/storage');
 const { runFullSearch } = require('../api/index');
 const { getNeoGovManualLinks } = require('../api/neogov');
-const { getStatusInfo, STATUS_OPTIONS, formatDate, formatSalary } = require('../utils/helpers');
+const { getStatusInfo, STATUS_OPTIONS } = require('../utils/helpers');
+const config = require('../../config.json');
 
 storage.init();
 
@@ -185,9 +186,45 @@ app.get('*', (req, res) => {
 
 // ── Start ─────────────────────────────────────────────────────────────────────
 
-app.listen(PORT, () => {
+app.listen(PORT, async () => {
   console.log(`\n🚀 anan-job server running at http://localhost:${PORT}`);
   console.log(`   Job Board:  http://localhost:${PORT}`);
   console.log(`   Tracker:    http://localhost:${PORT}/tracker`);
-  console.log(`\n   Press Ctrl+C to stop\n`);
+  console.log(`\n   Searching for: ${config.search.fields.join(', ')}`);
+  console.log(`   Locations: Seattle area, DC metro, Remote\n`);
+
+  // ── Auto-search on startup if data is stale ──────────────────────────────
+  if (config.search.autoSearchOnStartup) {
+    const lastUpdated = storage.getLastUpdated();
+    const thresholdHours = config.search.autoSearchIfOlderThanHours || 12;
+    const isStale = !lastUpdated ||
+      (Date.now() - new Date(lastUpdated).getTime()) > thresholdHours * 60 * 60 * 1000;
+
+    if (isStale) {
+      console.log(`   ⏳ Data is stale — running automatic search now...`);
+      runFullSearch({ onProgress: msg => console.log('  ', msg) })
+        .then(r => console.log(`\n   ✅ Auto-search done: ${r.added} new jobs added.\n`))
+        .catch(err => console.error('   ❌ Auto-search error:', err.message));
+    } else {
+      console.log(`   ✅ Job data is fresh (last updated: ${new Date(lastUpdated).toLocaleString()})\n`);
+    }
+  }
+
+  // ── Schedule recurring search ────────────────────────────────────────────
+  const schedule = config.search.schedule;
+  if (schedule === 'daily') {
+    cron.schedule('0 8 * * *', () => {
+      console.log('[cron] Running daily search...');
+      runFullSearch({ onProgress: msg => console.log('[cron]', msg) });
+    });
+    console.log('   📅 Daily auto-search scheduled at 8:00 AM\n');
+  } else if (schedule === 'weekly') {
+    cron.schedule('0 8 * * 1', () => {
+      console.log('[cron] Running weekly search...');
+      runFullSearch({ onProgress: msg => console.log('[cron]', msg) });
+    });
+    console.log('   📅 Weekly auto-search scheduled for Mondays at 8:00 AM\n');
+  }
+
+  console.log('   Press Ctrl+C to stop\n');
 });

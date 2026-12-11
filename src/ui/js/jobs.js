@@ -47,9 +47,9 @@ function renderJobs(jobs) {
   info.textContent = `Showing ${jobs.length} job${jobs.length !== 1 ? 's' : ''}`;
 
   grid.innerHTML = jobs.map(job => `
-    <div class="job-card" onclick="openJob('${job.id}')">
+    <div class="job-card">
       <div class="job-card-header">
-        <div class="job-title">${escapeHtml(job.title)}</div>
+        <div class="job-title" onclick="openJob('${job.id}')" style="cursor:pointer">${escapeHtml(job.title)}</div>
         ${sourceBadge(job.source)}
       </div>
       <div class="job-org">🏢 ${escapeHtml(job.organization)}</div>
@@ -58,10 +58,23 @@ function renderJobs(jobs) {
         ${job.remote ? '<span class="job-meta-item">🌐 Remote</span>' : ''}
         <span class="job-meta-item">📅 ${formatDate(job.postedDate)}</span>
         ${job.salary ? `<span class="job-meta-item">💰 ${formatSalary(job.salary)}</span>` : ''}
+        ${job.closingDate ? `<span class="job-meta-item" style="color:var(--warning)">⏰ Closes ${formatDate(job.closingDate)}</span>` : ''}
       </div>
       <div class="job-card-footer">
-        ${job.application ? statusPill(job.application.status) : '<span class="job-meta-item" style="color:var(--text2);font-size:12px">Not tracked</span>'}
-        ${job.closingDate ? `<span class="job-meta-item" style="color:var(--warning);font-size:12px">Closes ${formatDate(job.closingDate)}</span>` : ''}
+        <div style="display:flex;gap:8px;align-items:center">
+          ${job.applyUrl
+            ? `<a href="${job.applyUrl}" target="_blank" class="btn btn-primary btn-sm" onclick="event.stopPropagation()">🚀 Apply</a>`
+            : ''}
+          <button class="btn btn-ghost btn-sm" onclick="openJob('${job.id}')">Details</button>
+        </div>
+        <select class="status-select-inline" onchange="quickUpdateStatus('${job.id}', this.value)" onclick="event.stopPropagation()">
+          <option value="">${job.application ? '✓ ' + job.application.status : '— track —'}</option>
+          <option value="saved">⭐ Saved</option>
+          <option value="applied">📨 Applied</option>
+          <option value="interview">🤝 Interview</option>
+          <option value="offer">🎉 Offer</option>
+          <option value="rejected">❌ Rejected</option>
+        </select>
       </div>
     </div>
   `).join('');
@@ -190,6 +203,21 @@ function renderModal(job) {
       </div>
     ` : ''}
   `;
+}
+
+// Quick status update straight from the job card (no modal needed)
+async function quickUpdateStatus(jobId, status) {
+  if (!status) return;
+  try {
+    await apiFetch(`/api/tracker/${encodeURIComponent(jobId)}`, {
+      method: 'POST',
+      body: JSON.stringify({ status }),
+    });
+    showToast(`✅ Marked as "${status}"`, 'success');
+    loadJobs(); // refresh cards
+  } catch {
+    showToast('❌ Failed to update status', 'error');
+  }
 }
 
 async function updateJobStatus(jobId, status) {

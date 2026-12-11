@@ -1,0 +1,25 @@
+{
+  "profile": {
+    "name": "Xian Qin",
+    "locations": {
+      "primary": ["Seattle, WA", "Bellevue, WA", "Redmond, WA"],
+      "secondary": ["Washington, DC", "Arlington, VA", "Bethesda, MD"],
+      "remote": true
+    }
+  },
+  "search": {
+    "fields": [
+      "data analyst",
+      "data scientist",
+      "business analyst",
+      "software developer",
+      "systems analyst",
+      "IT specialist",
+      "data engineer",
+      "program analyst"
+    ],
+    "autoSearchOnStartup": true,
+    "autoSearchIfOlderThanHours": 12,
+    "schedule": "daily"
+  }
+}

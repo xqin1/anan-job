@@ -5,49 +5,46 @@
  */
 require('dotenv').config();
 const axios = require('axios');
+const config = require('../../config.json');
 const { normalizeJob } = require('../utils/helpers');
 
 const BASE_URL = 'https://jsearch.p.rapidapi.com/search';
 
-const SEARCH_QUERIES = [
-  'data analyst Seattle WA',
-  'software developer Seattle WA',
-  'business analyst Seattle WA',
-  'data analyst Washington DC',
-  'software developer Washington DC',
-  'data analyst remote',
-  'business analyst remote',
-];
-
-/**
- * Search JSearch API for private sector jobs
- */
-async function searchJSearch({ queries = SEARCH_QUERIES, numPages = 1 } = {}) {
+async function searchJSearch() {
   if (!process.env.RAPIDAPI_KEY || process.env.RAPIDAPI_KEY === 'your_rapidapi_key_here') {
     console.warn('[JSearch] API key not configured — skipping.');
     return [];
   }
 
-  const allJobs = [];
+  const { fields } = config.search;
+  const { primary, secondary, remote } = config.profile.locations;
+
+  // Build queries: each field × each location area + remote
+  const queries = [];
+  for (const field of fields) {
+    for (const loc of primary)   queries.push(`${field} ${loc}`);
+    for (const loc of secondary) queries.push(`${field} ${loc}`);
+    if (remote) queries.push(`${field} remote`);
+  }
+
   const headers = {
     'X-RapidAPI-Key': process.env.RAPIDAPI_KEY,
     'X-RapidAPI-Host': 'jsearch.p.rapidapi.com',
   };
 
+  const allJobs = [];
+
   for (const query of queries) {
     try {
-      const params = {
-        query,
-        page: '1',
-        num_pages: String(numPages),
-        date_posted: 'month',
-      };
+      const response = await axios.get(BASE_URL, {
+        headers,
+        params: { query, page: '1', num_pages: '1', date_posted: 'month' },
+      });
 
-      const response = await axios.get(BASE_URL, { headers, params });
       const items = response.data?.data || [];
 
       for (const item of items) {
-        const raw = {
+        allJobs.push(normalizeJob({
           id:           `jsearch-${item.job_id}`,
           title:        item.job_title,
           organization: item.employer_name,
@@ -59,33 +56,30 @@ async function searchJSearch({ queries = SEARCH_QUERIES, numPages = 1 } = {}) {
             max: item.job_max_salary,
             interval: item.job_salary_period,
           } : null,
-          jobType:      item.job_employment_type || 'Full-Time',
-          postedDate:   item.job_posted_at_datetime_utc,
-          closingDate:  null,
-          applyUrl:     item.job_apply_link,
-          detailUrl:    item.job_apply_link,
-          description:  item.job_description || '',
-          remote:       item.job_is_remote || false,
-          tags:         item.job_required_skills || [],
-        };
-
-        allJobs.push(normalizeJob(raw, 'jsearch'));
+          jobType:     item.job_employment_type || 'Full-Time',
+          postedDate:  item.job_posted_at_datetime_utc,
+          closingDate: null,
+          applyUrl:    item.job_apply_link,
+          detailUrl:   item.job_apply_link,
+          description: item.job_description || '',
+          remote:      item.job_is_remote || false,
+          tags:        item.job_required_skills || [],
+        }, 'jsearch'));
       }
 
-      await delay(500); // respect rate limits
+      await delay(500);
 
     } catch (err) {
-      console.error(`[JSearch] Error searching "${query}":`, err.message);
+      console.error(`[JSearch] Error for "${query}":`, err.message);
     }
   }
 
-  // Deduplicate
+  return dedupe(allJobs);
+}
+
+function dedupe(jobs) {
   const seen = new Set();
-  return allJobs.filter(j => {
-    if (seen.has(j.id)) return false;
-    seen.add(j.id);
-    return true;
-  });
+  return jobs.filter(j => !seen.has(j.id) && seen.add(j.id));
 }
 
 function delay(ms) {

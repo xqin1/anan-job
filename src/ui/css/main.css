@@ -435,6 +435,19 @@ a:hover { text-decoration: underline; }
 .empty-state h2 { font-size: 20px; color: var(--text); margin-bottom: 8px; }
 .empty-state p { margin-bottom: 20px; }
 
+/* ── Inline Status Select (on job cards) ─────────────────────────────────── */
+.status-select-inline {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 4px 8px;
+  color: var(--text2);
+  font-size: 12px;
+  cursor: pointer;
+  max-width: 130px;
+}
+.status-select-inline:focus { outline: none; border-color: var(--accent); }
+
 /* ── Responsive ──────────────────────────────────────────────────────────── */
 @media (max-width: 768px) {
   .job-grid { grid-template-columns: 1fr; }

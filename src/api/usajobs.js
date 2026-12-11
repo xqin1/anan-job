@@ -4,7 +4,8 @@
  */
 require('dotenv').config();
 const axios = require('axios');
-const { normalizeJob, detectLocationCategory } = require('../utils/helpers');
+const config = require('../../config.json');
+const { normalizeJob } = require('../utils/helpers');
 
 const BASE_URL = 'https://data.usajobs.gov/api/search';
 
@@ -14,45 +15,32 @@ const HEADERS = {
   'Authorization-Key': process.env.USAJOBS_API_KEY || '',
 };
 
-const DEFAULT_KEYWORDS = [
-  'data analyst',
-  'software developer',
-  'business analyst',
-  'data scientist',
-  'systems analyst',
-  'IT specialist',
-];
-
-const DEFAULT_LOCATIONS = [
-  'Seattle, WA',
-  'Washington, DC',
-  'Remote',
-];
-
-/**
- * Search USAJobs with given parameters
- */
-async function searchUSAJobs({ keywords = DEFAULT_KEYWORDS, locations = DEFAULT_LOCATIONS, resultsPerPage = 25 } = {}) {
+async function searchUSAJobs() {
   if (!process.env.USAJOBS_API_KEY || process.env.USAJOBS_API_KEY === 'your_usajobs_api_key_here') {
     console.warn('[USAJobs] API key not configured — skipping.');
     return [];
   }
 
+  const { fields } = config.search;
+  const { primary, secondary, remote } = config.profile.locations;
+  const locations = [...primary, ...secondary, ...(remote ? ['Remote'] : [])];
+
   const allJobs = [];
 
-  for (const keyword of keywords) {
+  for (const keyword of fields) {
     for (const location of locations) {
       try {
         const params = {
           Keyword: keyword,
-          LocationName: location === 'Remote' ? undefined : location,
-          RemoteIndicator: location === 'Remote' ? true : undefined,
-          ResultsPerPage: resultsPerPage,
+          ResultsPerPage: 25,
           Fields: 'Min',
         };
 
-        // Remove undefined params
-        Object.keys(params).forEach(k => params[k] === undefined && delete params[k]);
+        if (location === 'Remote') {
+          params.RemoteIndicator = true;
+        } else {
+          params.LocationName = location;
+        }
 
         const response = await axios.get(BASE_URL, { headers: HEADERS, params });
         const items = response.data?.SearchResult?.SearchResultItems || [];
@@ -64,48 +52,44 @@ async function searchUSAJobs({ keywords = DEFAULT_KEYWORDS, locations = DEFAULT_
           const salary = pos.PositionRemuneration?.[0];
           const jobLocation = pos.PositionLocation?.[0];
 
-          const raw = {
+          allJobs.push(normalizeJob({
             id:           `usajobs-${pos.PositionID}`,
             title:        pos.PositionTitle,
             organization: pos.OrganizationName,
             location:     jobLocation
               ? `${jobLocation.CityName}, ${jobLocation.CountrySubDivisionCode}`
-              : 'Various',
+              : 'Various Locations',
             salary: salary ? {
               min: salary.MinimumRange,
               max: salary.MaximumRange,
               interval: salary.RateIntervalCode,
             } : null,
-            jobType:      pos.PositionSchedule?.[0]?.Name || 'Full-Time',
-            postedDate:   pos.PublicationStartDate,
-            closingDate:  pos.ApplicationCloseDate,
-            applyUrl:     pos.ApplyURI?.[0] || pos.PositionURI,
-            detailUrl:    pos.PositionURI,
-            description:  pos.UserArea?.Details?.JobSummary || '',
-            remote:       pos.PositionRemuneration?.[0]?.Description?.toLowerCase().includes('remote') ||
-                          pos.PositionLocation?.some(l => l.LocationName?.toLowerCase().includes('remote')) || false,
-            tags:         (pos.JobCategory || []).map(c => c.Name),
-          };
-
-          allJobs.push(normalizeJob(raw, 'usajobs'));
+            jobType:     pos.PositionSchedule?.[0]?.Name || 'Full-Time',
+            postedDate:  pos.PublicationStartDate,
+            closingDate: pos.ApplicationCloseDate,
+            applyUrl:    pos.ApplyURI?.[0] || pos.PositionURI,
+            detailUrl:   pos.PositionURI,
+            description: pos.UserArea?.Details?.JobSummary || '',
+            remote:      pos.PositionLocation?.some(l =>
+                           l.LocationName?.toLowerCase().includes('remote')) || false,
+            tags:        (pos.JobCategory || []).map(c => c.Name),
+          }, 'usajobs'));
         }
 
-        // Slight delay to be polite to the API
         await delay(300);
 
       } catch (err) {
-        console.error(`[USAJobs] Error searching "${keyword}" in "${location}":`, err.message);
+        console.error(`[USAJobs] Error for "${keyword}" / "${location}":`, err.message);
       }
     }
   }
 
-  // Deduplicate by id
+  return dedupe(allJobs);
+}
+
+function dedupe(jobs) {
   const seen = new Set();
-  return allJobs.filter(j => {
-    if (seen.has(j.id)) return false;
-    seen.add(j.id);
-    return true;
-  });
+  return jobs.filter(j => !seen.has(j.id) && seen.add(j.id));
 }
 
 function delay(ms) {
