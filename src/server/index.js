@@ -38,6 +38,15 @@ app.get('/api/jobs', (req, res) => {
   );
   if (tracked === 'true') jobs = jobs.filter(j => !!appMap[j.id]);
 
+  // Sort: Seattle → Remote → DC metro → Other, then newest first within each bucket
+  const LOCATION_PRIORITY = { seattle: 0, remote: 1, 'dc-metro': 2, other: 3 };
+  jobs.sort((a, b) => {
+    const pa = LOCATION_PRIORITY[a.locationCategory] ?? 3;
+    const pb = LOCATION_PRIORITY[b.locationCategory] ?? 3;
+    if (pa !== pb) return pa - pb;
+    return new Date(b.postedDate || 0) - new Date(a.postedDate || 0);
+  });
+
   // Merge application status into job data
   const enriched = jobs.map(j => ({
     ...j,

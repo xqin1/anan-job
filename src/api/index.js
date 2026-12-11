@@ -7,6 +7,19 @@ const { searchNeoGov }   = require('./neogov');
 const { upsertJobs, logSearch } = require('../utils/storage');
 const { deduplicateJobs, detectLocationCategory } = require('../utils/helpers');
 
+// Location priority order: Seattle first, then remote, then DC metro, then everything else
+const LOCATION_PRIORITY = { seattle: 0, remote: 1, 'dc-metro': 2, other: 3 };
+
+function sortByLocationPreference(jobs) {
+  return [...jobs].sort((a, b) => {
+    const pa = LOCATION_PRIORITY[a.locationCategory] ?? 3;
+    const pb = LOCATION_PRIORITY[b.locationCategory] ?? 3;
+    if (pa !== pb) return pa - pb;
+    // Within same location bucket: newest first
+    return new Date(b.postedDate || 0) - new Date(a.postedDate || 0);
+  });
+}
+
 /**
  * Run a full search across all configured sources
  * @param {object} options
@@ -46,11 +59,13 @@ async function runFullSearch({ onProgress = () => {} } = {}) {
     }
   }
 
-  // Deduplicate, enrich with location category
-  const deduped = deduplicateJobs(allJobs).map(job => ({
-    ...job,
-    locationCategory: detectLocationCategory(job.location),
-  }));
+  // Deduplicate, enrich with location category, then sort by preference
+  const deduped = sortByLocationPreference(
+    deduplicateJobs(allJobs).map(job => ({
+      ...job,
+      locationCategory: detectLocationCategory(job.location),
+    }))
+  );
 
   // Save to storage, get back only newly added
   const added = upsertJobs(deduped);
