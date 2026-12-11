@@ -1,0 +1,22 @@
+Background
+this applicaiton is to help Xiaan Qin for his job hunting, his current resume is in /resume, with both docx and pdf format
+he intends to find employment in the field of data analysis, software development, business analysis or any other fields which he qualifies.
+he currently lives in Seattle, WA, so that area takes preference. But he would condiser any other areas as well, especailly DC metro area where his parents live
+he prefers to work remotly, but it is not a show stopper
+the payscale is not significant factor 
+
+Sources for jobs
+Federal jobs such as usajobs.gov
+State and local government jobs
+any private sector jobs
+
+system requirements
+as a consolication tool to search various job sites, have a list of jobs which he qualifies and if necessary, tailor his resume to for that particular job (such as keywords) and possibly tailored cover letter as well
+Intitial search should include all available jobs which he qualifies, and then maybe a daily search or weekly search to only show new job postings
+need a way to keep track the progress, number of jobs he applies, response, status etc
+Backend is preferred to be node.js, no preference for front end. the application is intended to run locally
+No database requirement, a file-based record keeping is acceptable
+
+
+
+

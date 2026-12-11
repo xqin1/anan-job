@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Anan Job — Job Board</title>
+  <link rel="stylesheet" href="/css/main.css" />
+</head>
+<body>
+  <header class="header">
+    <div class="header-inner">
+      <div class="logo">🎯 Anan Job</div>
+      <nav class="nav">
+        <a href="/" class="nav-link active" id="nav-jobs">Job Board</a>
+        <a href="/tracker" class="nav-link" id="nav-tracker">Tracker</a>
+        <a href="/links" class="nav-link" id="nav-links">Gov Links</a>
+      </nav>
+      <button class="btn btn-primary" id="searchBtn" onclick="triggerSearch()">
+        🔍 Search Now
+      </button>
+    </div>
+  </header>
+
+  <main class="main">
+    <!-- Stats Bar -->
+    <div class="stats-bar" id="statsBar">
+      <div class="stat-item"><span class="stat-num" id="statTotal">—</span><span class="stat-label">Total Jobs</span></div>
+      <div class="stat-item"><span class="stat-num" id="statFederal">—</span><span class="stat-label">Federal</span></div>
+      <div class="stat-item"><span class="stat-num" id="statPrivate">—</span><span class="stat-label">Private</span></div>
+      <div class="stat-item"><span class="stat-num" id="statGovt">—</span><span class="stat-label">State/Local</span></div>
+      <div class="stat-item"><span class="stat-num" id="statApps">—</span><span class="stat-label">Applied</span></div>
+      <div class="stat-item stat-last"><span class="stat-label" id="statUpdated">Last search: never</span></div>
+    </div>
+
+    <!-- Filters -->
+    <div class="filters">
+      <input type="text" class="filter-input" id="filterKeyword" placeholder="🔎 Search title or company..." oninput="applyFilters()" />
+      <select class="filter-select" id="filterSource" onchange="applyFilters()">
+        <option value="">All Sources</option>
+        <option value="usajobs">Federal (USAJobs)</option>
+        <option value="jsearch">Private Sector</option>
+        <option value="neogov">State/Local</option>
+      </select>
+      <select class="filter-select" id="filterLocation" onchange="applyFilters()">
+        <option value="">All Locations</option>
+        <option value="seattle">Seattle Area</option>
+        <option value="dc-metro">DC Metro</option>
+        <option value="remote">Remote</option>
+        <option value="other">Other</option>
+      </select>
+      <select class="filter-select" id="filterStatus" onchange="applyFilters()">
+        <option value="">All Jobs</option>
+        <option value="untracked">Not Yet Tracked</option>
+        <option value="saved">Saved</option>
+        <option value="applied">Applied</option>
+        <option value="interview">Interview</option>
+        <option value="offer">Offer</option>
+        <option value="rejected">Rejected</option>
+      </select>
+      <button class="btn btn-ghost" onclick="clearFilters()">✕ Clear</button>
+    </div>
+
+    <!-- Job Count -->
+    <div class="results-info" id="resultsInfo">Loading jobs...</div>
+
+    <!-- Job Cards -->
+    <div class="job-grid" id="jobGrid"></div>
+
+    <!-- Empty State -->
+    <div class="empty-state" id="emptyState" style="display:none">
+      <div class="empty-icon">🔍</div>
+      <h2>No jobs found</h2>
+      <p>Try running a search or adjusting your filters.</p>
+      <button class="btn btn-primary" onclick="triggerSearch()">Run Search Now</button>
+    </div>
+  </main>
+
+  <!-- Job Detail Modal -->
+  <div class="modal-overlay" id="modalOverlay" onclick="closeModal(event)">
+    <div class="modal" id="modal">
+      <button class="modal-close" onclick="closeModal()">✕</button>
+      <div id="modalContent"></div>
+    </div>
+  </div>
+
+  <!-- Search Progress Toast -->
+  <div class="toast" id="toast"></div>
+
+  <script src="/js/main.js"></script>
+  <script src="/js/jobs.js"></script>
+</body>
+</html>

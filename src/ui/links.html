@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Anan Job — Gov Job Links</title>
+  <link rel="stylesheet" href="/css/main.css" />
+</head>
+<body>
+  <header class="header">
+    <div class="header-inner">
+      <div class="logo">🎯 Anan Job</div>
+      <nav class="nav">
+        <a href="/" class="nav-link" id="nav-jobs">Job Board</a>
+        <a href="/tracker" class="nav-link" id="nav-tracker">Tracker</a>
+        <a href="/links" class="nav-link active" id="nav-links">Gov Links</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="main">
+    <div class="links-header">
+      <h1>📋 State & Local Government Job Boards</h1>
+      <p>These government job boards don't have public APIs. Visit them directly to search and apply.</p>
+    </div>
+    <div class="links-grid" id="linksGrid">Loading...</div>
+  </main>
+
+  <script src="/js/main.js"></script>
+  <script>
+    async function loadLinks() {
+      const res = await fetch('/api/links');
+      const data = await res.json();
+      const grid = document.getElementById('linksGrid');
+      grid.innerHTML = data.links.map(l => `
+        <div class="link-card">
+          <div class="link-icon">🏛️</div>
+          <div class="link-info">
+            <h3>${l.name}</h3>
+            <a href="${l.url}" target="_blank" class="link-url">${l.url}</a>
+          </div>
+          <a href="${l.url}" target="_blank" class="btn btn-primary">Open →</a>
+        </div>
+      `).join('');
+    }
+    loadLinks();
+  </script>
+</body>
+</html>

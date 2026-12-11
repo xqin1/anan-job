@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Anan Job — Application Tracker</title>
+  <link rel="stylesheet" href="/css/main.css" />
+</head>
+<body>
+  <header class="header">
+    <div class="header-inner">
+      <div class="logo">🎯 Anan Job</div>
+      <nav class="nav">
+        <a href="/" class="nav-link" id="nav-jobs">Job Board</a>
+        <a href="/tracker" class="nav-link active" id="nav-tracker">Tracker</a>
+        <a href="/links" class="nav-link" id="nav-links">Gov Links</a>
+      </nav>
+      <button class="btn btn-primary" id="searchBtn" onclick="window.location='/'">
+        📋 Job Board
+      </button>
+    </div>
+  </header>
+
+  <main class="main">
+    <!-- Status Summary -->
+    <div class="tracker-summary" id="trackerSummary">
+      <!-- Filled by JS -->
+    </div>
+
+    <!-- Filter Row -->
+    <div class="filters">
+      <select class="filter-select" id="filterStatus" onchange="loadTracker()">
+        <option value="">All Statuses</option>
+        <option value="saved">Saved</option>
+        <option value="applied">Applied</option>
+        <option value="interview">Interview</option>
+        <option value="offer">Offer</option>
+        <option value="rejected">Rejected</option>
+        <option value="withdrawn">Withdrawn</option>
+      </select>
+    </div>
+
+    <!-- Tracker Table -->
+    <div class="tracker-table-wrapper">
+      <table class="tracker-table" id="trackerTable">
+        <thead>
+          <tr>
+            <th>Job Title</th>
+            <th>Organization</th>
+            <th>Source</th>
+            <th>Location</th>
+            <th>Status</th>
+            <th>Applied</th>
+            <th>Notes</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="trackerBody">
+          <tr><td colspan="8" class="loading-cell">Loading...</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Empty State -->
+    <div class="empty-state" id="emptyState" style="display:none">
+      <div class="empty-icon">📋</div>
+      <h2>No tracked applications yet</h2>
+      <p>Go to the Job Board, open a job, and save it to start tracking.</p>
+      <a href="/" class="btn btn-primary">Go to Job Board</a>
+    </div>
+  </main>
+
+  <!-- Edit Notes Modal -->
+  <div class="modal-overlay" id="notesModalOverlay" onclick="closeNotesModal(event)">
+    <div class="modal modal-sm" id="notesModal">
+      <button class="modal-close" onclick="closeNotesModal()">✕</button>
+      <h3>Edit Notes</h3>
+      <p id="notesJobTitle" class="modal-subtitle"></p>
+      <textarea class="notes-textarea" id="notesInput" placeholder="Add notes about this application..."></textarea>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" onclick="closeNotesModal()">Cancel</button>
+        <button class="btn btn-primary" onclick="saveNotes()">Save Notes</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="/js/main.js"></script>
+  <script src="/js/tracker.js"></script>
+</body>
+</html>
