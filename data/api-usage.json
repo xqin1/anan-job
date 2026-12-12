@@ -2,10 +2,22 @@
   "jsearch": {
     "month": 11,
     "year": 2026,
-    "callsThisMonth": 27,
-    "callsThisSearch": 3,
+    "callsThisMonth": 75,
+    "callsThisSearch": 24,
     "monthlyLimit": 200,
     "history": [
+      {
+        "date": "2026-12-12T01:56:34.620Z",
+        "calls": 24,
+        "searchId": "auto",
+        "total": 75
+      },
+      {
+        "date": "2026-12-12T01:55:04.074Z",
+        "calls": 24,
+        "searchId": "auto",
+        "total": 51
+      },
       {
         "date": "2026-12-12T01:41:03.567Z",
         "calls": 3,
