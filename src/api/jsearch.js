@@ -16,7 +16,7 @@ const { recordJSearchCalls, checkJSearchBudget } = require('../utils/storage');
 // FDA network uses a corporate SSL proxy — tell axios to trust it
 const httpsAgent = new https.Agent({ rejectUnauthorized: false });
 
-const BASE_URL = 'https://jsearch.p.rapidapi.com/search';
+const BASE_URL = 'https://jsearch.p.rapidapi.com/search-v2';
 
 // One broad area term per region — JSearch handles radius matching server-side
 const AREA_TERMS = ['Seattle WA', 'Washington DC', 'remote'];
@@ -64,12 +64,12 @@ async function searchJSearch() {
       try {
         const response = await axios.get(BASE_URL, {
           headers,
-          params: { query, page: '1', num_pages: '1', date_posted: 'month' },
+          params: { query, num_pages: '1', country: 'us', date_posted: 'month' },
           httpsAgent,
         });
         actualCalls++;
 
-        const items = response.data?.data || [];
+        const items = response.data?.data?.jobs || [];
         for (const item of items) {
           allJobs.push(normalizeJob({
             id:           `jsearch-${item.job_id}`,
