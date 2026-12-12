@@ -1,93 +1,34 @@
 /**
- * neogov.js — NeoGov / Governmentjobs.com state & local jobs
- * No stable public API — returns curated direct links for manual browsing,
- * and attempts the public search endpoint where available.
+ * neogov.js — State & local government jobs
+ *
+ * Reality check: NeoGov / Governmentjobs.com has no public API.
+ * WA State, Seattle, and King County all use Workday which requires
+ * browser-side CSRF tokens — not scriptable without a headless browser.
+ *
+ * State/local jobs ARE covered indirectly via JSearch (which aggregates
+ * Indeed and LinkedIn, both of which list government postings).
+ *
+ * This module provides the manual links for the Gov Links page.
+ * The search function returns [] cleanly so the rest of the app is unaffected.
  */
-require('dotenv').config();
-const axios = require('axios');
-const https = require('https');
-const config = require('../../config.json');
-const { normalizeJob } = require('../utils/helpers');
-
-// FDA network uses a corporate SSL proxy — tell axios to trust it
-const httpsAgent = new https.Agent({ rejectUnauthorized: false });
 
 async function searchNeoGov() {
-  const { fields } = config.search;
-  const allJobs = [];
-
-  const headers = {
-    'Accept': 'application/json',
-    'User-Agent': 'Mozilla/5.0 (compatible; job-search-tool)',
-  };
-
-  for (const keyword of fields) {
-    try {
-      const response = await axios.get(
-        'https://www.governmentjobs.com/api/agencylist/jobs/search',
-        {
-          headers,
-          params: { keyword, state: 'Washington', limit: 25 },
-          timeout: 10000,
-          httpsAgent,
-        }
-      );
-
-      const items = response.data?.jobs || response.data?.items || response.data || [];
-      const jobArray = Array.isArray(items) ? items : [];
-
-      for (const item of jobArray) {
-        allJobs.push(normalizeJob({
-          id:           `neogov-${item.id || item.JobID || Math.random().toString(36).slice(2)}`,
-          title:        item.jobtitle || item.JobTitle || item.title,
-          organization: item.agency || item.Agency || item.department,
-          location:     item.location || item.Location || 'Washington State',
-          salary:       item.salaryMin ? { min: item.salaryMin, max: item.salaryMax } : null,
-          jobType:      item.jobtype || 'Full-Time',
-          postedDate:   item.opendate || item.OpenDate || null,
-          closingDate:  item.closedate || item.CloseDate || null,
-          applyUrl:     item.applyurl || item.ApplyURL || item.url,
-          detailUrl:    item.url || item.applyurl,
-          description:  item.description || '',
-          remote:       false,
-          tags:         [],
-        }, 'neogov'));
-      }
-
-      await delay(400);
-
-    } catch (err) {
-      // NeoGov doesn't expose a stable public API — this is expected to fail quietly
-      if (![403, 404].includes(err.response?.status)) {
-        console.warn(`[NeoGov] "${keyword}" failed:`, err.message);
-      }
-    }
-  }
-
-  return dedupe(allJobs);
+  console.log('[NeoGov] No public API available — state/local jobs come through JSearch (Indeed/LinkedIn). Use Gov Links page to browse directly.');
+  return [];
 }
 
-/**
- * Direct links to state/local job boards — always works as a fallback
- */
 function getNeoGovManualLinks() {
   return [
-    { name: 'Washington State Jobs',  url: 'https://www.governmentjobs.com/careers/washington' },
-    { name: 'City of Seattle Jobs',   url: 'https://www.governmentjobs.com/careers/seattle' },
-    { name: 'King County Jobs',       url: 'https://www.governmentjobs.com/careers/kingcounty' },
-    { name: 'DC Government Jobs',     url: 'https://www.dchr.dc.gov/page/job-opportunities' },
-    { name: 'Maryland State Jobs',    url: 'https://www.governmentjobs.com/careers/maryland' },
-    { name: 'Virginia Jobs',          url: 'https://www.governmentjobs.com/careers/commonwealthofva' },
+    { name: 'Washington State Jobs',       url: 'https://www.governmentjobs.com/careers/washington',      note: 'Powered by NeoGov' },
+    { name: 'City of Seattle Jobs',        url: 'https://www.governmentjobs.com/careers/seattle',         note: 'Powered by NeoGov' },
+    { name: 'King County Jobs',            url: 'https://www.governmentjobs.com/careers/kingcounty',      note: 'Powered by NeoGov' },
+    { name: 'WA State (Workday)',          url: 'https://statewa.wd5.myworkdayjobs.com/External',         note: 'DES / Enterprise roles' },
+    { name: 'City of Seattle (Workday)',   url: 'https://seattle.wd5.myworkdayjobs.com/SeattleCityJobs', note: 'Direct city portal' },
+    { name: 'King County (Workday)',       url: 'https://kingcountywa.wd5.myworkdayjobs.com/King_County_External_Career_Site', note: 'Direct county portal' },
+    { name: 'DC Government Jobs',          url: 'https://www.dchr.dc.gov/page/job-opportunities',         note: '' },
+    { name: 'Maryland State Jobs',         url: 'https://www.governmentjobs.com/careers/maryland',        note: 'Powered by NeoGov' },
+    { name: 'Virginia Jobs',              url: 'https://www.governmentjobs.com/careers/commonwealthofva', note: 'Powered by NeoGov' },
   ];
-}
-
-function dedupe(jobs) {
-  const seen = new Set();
-  return jobs.filter(j => !seen.has(j.id) && seen.add(j.id));
-}
-
-function delay(ms) {
-  return new Promise(resolve => setTimeout(resolve, ms));
 }
 
 module.exports = { searchNeoGov, getNeoGovManualLinks };

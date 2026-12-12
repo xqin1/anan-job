@@ -71,26 +71,29 @@ async function searchJSearch() {
 
         const items = response.data?.data?.jobs || [];
         for (const item of items) {
+          // job_uid is a short stable ID; fall back to job_id (long base64) if missing
+          const uid = item.job_uid || item.job_id;
           allJobs.push(normalizeJob({
-            id:           `jsearch-${item.job_id}`,
+            id:           `jsearch-${uid}`,
             title:        item.job_title,
             organization: item.employer_name,
-            location:     item.job_city
-              ? `${item.job_city}, ${item.job_state || item.job_country}`
-              : (item.job_country || 'Unknown'),
+            location:     item.job_location ||
+                          (item.job_city
+                            ? `${item.job_city}, ${item.job_state || item.job_country}`
+                            : (item.job_country || 'Unknown')),
             salary: item.job_min_salary ? {
               min:      item.job_min_salary,
               max:      item.job_max_salary,
               interval: item.job_salary_period,
             } : null,
-            jobType:     item.job_employment_type || 'Full-Time',
+            jobType:     item.job_employment_type || item.job_employment_types?.[0] || 'Full-Time',
             postedDate:  item.job_posted_at_datetime_utc,
             closingDate: null,
             applyUrl:    item.job_apply_link,
-            detailUrl:   item.job_apply_link,
+            detailUrl:   item.job_google_link || item.job_apply_link,
             description: item.job_description || '',
             remote:      item.job_is_remote || false,
-            tags:        item.job_required_skills || [],
+            tags:        Array.isArray(item.job_required_skills) ? item.job_required_skills : [],
           }, 'jsearch'));
         }
 
