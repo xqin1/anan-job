@@ -11,6 +11,7 @@ const { runFullSearch } = require('../api/index');
 const { getNeoGovManualLinks } = require('../api/neogov');
 const { estimateCalls } = require('../api/jsearch');
 const { getStatusInfo, STATUS_OPTIONS } = require('../utils/helpers');
+const { getSyncStatus, pullLatest } = require('../utils/gitSync');
 const config = require('../../config.json');
 
 storage.init();
@@ -111,9 +112,8 @@ app.delete('/api/tracker/:jobId', (req, res) => {
   res.json({ success: true });
 });
 
-// POST trigger a search
+// POST trigger a search (pull → search → push)
 app.post('/api/search', async (req, res) => {
-  // Kick off async — stream progress via SSE or just return when done
   try {
     const result = await runFullSearch({
       onProgress: (msg) => console.log('[search]', msg),
@@ -122,6 +122,11 @@ app.post('/api/search', async (req, res) => {
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
+});
+
+// GET sync status (who last pulled/pushed, current user)
+app.get('/api/sync-status', (req, res) => {
+  res.json(getSyncStatus());
 });
 
 // GET search status
@@ -240,12 +245,15 @@ app.listen(PORT, async () => {
       (Date.now() - new Date(lastUpdated).getTime()) > thresholdHours * 60 * 60 * 1000;
 
     if (isStale) {
-      console.log(`   ⏳ Data is stale — running automatic search now...`);
+      console.log(`   ⏳ Data is stale — pulling latest then searching...\n`);
       runFullSearch({ onProgress: msg => console.log('  ', msg) })
-        .then(r => console.log(`\n   ✅ Auto-search done: ${r.added} new jobs added.\n`))
+        .then(r => console.log(`\n   ✅ Auto-search done: ${r.added} new jobs added. ${r.push?.message || ''}\n`))
         .catch(err => console.error('   ❌ Auto-search error:', err.message));
     } else {
-      console.log(`   ✅ Job data is fresh (last updated: ${new Date(lastUpdated).toLocaleString()})\n`);
+      // Even when data is fresh, pull so the local data file is up to date
+      console.log(`   ✅ Job data is fresh — pulling latest from GitHub anyway...`);
+      pullLatest();
+      console.log(`      (Last updated: ${new Date(lastUpdated).toLocaleString()})\n`);
     }
   }
 

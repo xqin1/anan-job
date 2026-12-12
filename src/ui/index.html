@@ -45,6 +45,15 @@
       <div id="usageWarning" class="usage-warning" style="display:none"></div>
     </div>
 
+    <!-- Git Sync Status Bar -->
+    <div id="syncBar" class="sync-bar">
+      <span class="sync-item" id="syncUser" title="Your git identity">👤 —</span>
+      <span class="sync-divider">|</span>
+      <span class="sync-item" id="syncLastPull" title="Last GitHub pull">⬇️ —</span>
+      <span class="sync-divider">|</span>
+      <span class="sync-item" id="syncLastPush" title="Last GitHub push">⬆️ —</span>
+    </div>
+
     <!-- Filters -->
     <div class="filters">
       <input type="text" class="filter-input" id="filterKeyword" placeholder="🔎 Search title or company..." oninput="applyFilters()" />

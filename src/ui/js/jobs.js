@@ -296,3 +296,4 @@ if (!document.getElementById('notesModalOverlay')) {
 loadJobs();
 loadStats();
 loadUsageBanner();
+loadSyncBar();

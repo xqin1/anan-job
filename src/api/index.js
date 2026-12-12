@@ -6,8 +6,9 @@ const { searchJSearch }  = require('./jsearch');
 const { searchNeoGov }   = require('./neogov');
 const { upsertJobs, logSearch } = require('../utils/storage');
 const { deduplicateJobs, detectLocationCategory } = require('../utils/helpers');
+const { pullLatest, pushResults } = require('../utils/gitSync');
 
-// Location priority order: Seattle first, then remote, then DC metro, then everything else
+// Location priority: Seattle first, remote second, DC metro third, everything else last
 const LOCATION_PRIORITY = { seattle: 0, remote: 1, 'dc-metro': 2, other: 3 };
 
 function sortByLocationPreference(jobs) {
@@ -15,18 +16,30 @@ function sortByLocationPreference(jobs) {
     const pa = LOCATION_PRIORITY[a.locationCategory] ?? 3;
     const pb = LOCATION_PRIORITY[b.locationCategory] ?? 3;
     if (pa !== pb) return pa - pb;
-    // Within same location bucket: newest first
     return new Date(b.postedDate || 0) - new Date(a.postedDate || 0);
   });
 }
 
 /**
- * Run a full search across all configured sources
- * @param {object} options
- * @param {function} options.onProgress - callback(message) for progress updates
- * @returns {{ added: number, total: number, jobs: array }}
+ * Run a full search across all configured sources.
+ * Always pulls latest from GitHub first, pushes results when done.
+ *
+ * @param {object}   options
+ * @param {function} options.onProgress  - callback(message) for live progress
+ * @param {boolean}  options.skipGitSync - set true to suppress pull/push (e.g. tests)
+ * @returns {{ added, total, jobs, pull, push }}
  */
-async function runFullSearch({ onProgress = () => {} } = {}) {
+async function runFullSearch({ onProgress = () => {}, skipGitSync = false } = {}) {
+
+  // ── 1. Pull latest data from GitHub before searching ──────────────────────
+  let pullResult = null;
+  if (!skipGitSync) {
+    onProgress('🔄 Pulling latest data from GitHub...');
+    pullResult = pullLatest();
+    onProgress(pullResult.message);
+  }
+
+  // ── 2. Run all source searches in parallel ─────────────────────────────────
   onProgress('🔍 Starting search across all sources...');
   logSearch({ type: 'full', sources: ['usajobs', 'jsearch', 'neogov'] });
 
@@ -51,15 +64,12 @@ async function runFullSearch({ onProgress = () => {} } = {}) {
     })(),
   ]);
 
-  // Collect successful results
+  // ── 3. Merge, deduplicate, sort ────────────────────────────────────────────
   let allJobs = [];
   for (const result of results) {
-    if (result.status === 'fulfilled') {
-      allJobs = allJobs.concat(result.value);
-    }
+    if (result.status === 'fulfilled') allJobs = allJobs.concat(result.value);
   }
 
-  // Deduplicate, enrich with location category, then sort by preference
   const deduped = sortByLocationPreference(
     deduplicateJobs(allJobs).map(job => ({
       ...job,
@@ -67,21 +77,22 @@ async function runFullSearch({ onProgress = () => {} } = {}) {
     }))
   );
 
-  // Save to storage, get back only newly added
   const added = upsertJobs(deduped);
+  const searchResult = { added: added.length, total: deduped.length, jobs: added };
 
-  onProgress(`\n🎉 Search complete: ${added.length} new jobs added (${deduped.length} total found)`);
+  onProgress(`🎉 Search complete: ${added.length} new jobs added (${deduped.length} total found)`);
 
-  return {
-    added: added.length,
-    total: deduped.length,
-    jobs:  added,
-  };
+  // ── 4. Push updated data back to GitHub ───────────────────────────────────
+  let pushResult = null;
+  if (!skipGitSync) {
+    onProgress('🔄 Pushing updated data to GitHub...');
+    pushResult = pushResults(searchResult);
+    onProgress(pushResult.message);
+  }
+
+  return { ...searchResult, pull: pullResult, push: pushResult };
 }
 
-/**
- * Run an incremental search (same as full but highlights new additions)
- */
 async function runIncrementalSearch(options = {}) {
   return runFullSearch(options);
 }

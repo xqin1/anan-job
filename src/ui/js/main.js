@@ -62,6 +62,61 @@ async function apiFetch(url, options = {}) {
   return res.json();
 }
 
+// ── Git Sync Status Bar ───────────────────────────────────────────────────────
+async function loadSyncBar() {
+  const bar = document.getElementById('syncBar');
+  if (!bar) return;
+
+  try {
+    const data = await apiFetch('/api/sync-status');
+
+    // Current user
+    const userEl = document.getElementById('syncUser');
+    if (userEl) {
+      userEl.innerHTML = `👤 <span>${data.currentUser.name || 'Unknown'}</span>`;
+      userEl.title = `Git user: ${data.currentUser.name} <${data.currentUser.email}>`;
+    }
+
+    // Last pull
+    const pullEl = document.getElementById('syncLastPull');
+    if (pullEl && data.lastPull) {
+      const ago = timeAgo(data.lastPull.at);
+      const cls = data.lastPull.ok ? 'sync-ok' : 'sync-warn';
+      const updated = data.lastPull.wasUpdated ? ' (updated)' : '';
+      pullEl.innerHTML = `⬇️ <span class="${cls}">Pulled ${ago}${updated} by ${data.lastPull.user?.name || '?'}</span>`;
+      pullEl.title = data.lastPull.message;
+    } else if (pullEl) {
+      pullEl.innerHTML = `⬇️ <span>Never pulled</span>`;
+    }
+
+    // Last push
+    const pushEl = document.getElementById('syncLastPush');
+    if (pushEl && data.lastPush) {
+      const ago = timeAgo(data.lastPush.at);
+      const cls = data.lastPush.ok ? 'sync-ok' : 'sync-err';
+      const skipped = data.lastPush.skipped ? ' (no changes)' : '';
+      pushEl.innerHTML = `⬆️ <span class="${cls}">Pushed ${ago}${skipped} by ${data.lastPush.user?.name || '?'}</span>`;
+      pushEl.title = data.lastPush.message;
+    } else if (pushEl) {
+      pushEl.innerHTML = `⬆️ <span>Never pushed</span>`;
+    }
+
+  } catch {
+    // Non-critical
+  }
+}
+
+function timeAgo(isoString) {
+  if (!isoString) return '—';
+  const diff = Date.now() - new Date(isoString).getTime();
+  const mins = Math.floor(diff / 60000);
+  if (mins < 1)   return 'just now';
+  if (mins < 60)  return `${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24)   return `${hrs}h ago`;
+  return `${Math.floor(hrs / 24)}d ago`;
+}
+
 // ── API Usage Banner ──────────────────────────────────────────────────────────
 async function loadUsageBanner() {
   const banner = document.getElementById('usageBanner');
@@ -120,6 +175,7 @@ async function triggerSearch() {
     if (typeof loadJobs === 'function') loadJobs();
     if (typeof loadStats === 'function') loadStats();
     loadUsageBanner();
+    loadSyncBar();
   } catch (err) {
     showToast('❌ Search failed: ' + err.message, 'error', 5000);
   } finally {
