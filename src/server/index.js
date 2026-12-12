@@ -240,8 +240,10 @@ app.listen(PORT, async () => {
   // ── Auto-search on startup if data is stale ──────────────────────────────
   if (config.search.autoSearchOnStartup) {
     const lastUpdated = storage.getLastUpdated();
+    const jobCount = storage.getJobs().length;
     const thresholdHours = config.search.autoSearchIfOlderThanHours || 12;
     const isStale = !lastUpdated ||
+      jobCount === 0 ||
       (Date.now() - new Date(lastUpdated).getTime()) > thresholdHours * 60 * 60 * 1000;
 
     if (isStale) {
