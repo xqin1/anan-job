@@ -9,6 +9,17 @@
           "neogov"
         ]
       },
+      "timestamp": "2026-12-12T13:00:02.935Z"
+    },
+    {
+      "query": {
+        "type": "full",
+        "sources": [
+          "usajobs",
+          "jsearch",
+          "neogov"
+        ]
+      },
       "timestamp": "2026-12-12T01:55:34.263Z"
     },
     {
