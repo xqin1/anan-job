@@ -5,8 +5,12 @@
  */
 require('dotenv').config();
 const axios = require('axios');
+const https = require('https');
 const config = require('../../config.json');
 const { normalizeJob } = require('../utils/helpers');
+
+// FDA network uses a corporate SSL proxy — tell axios to trust it
+const httpsAgent = new https.Agent({ rejectUnauthorized: false });
 
 async function searchNeoGov() {
   const { fields } = config.search;
@@ -25,6 +29,7 @@ async function searchNeoGov() {
           headers,
           params: { keyword, state: 'Washington', limit: 25 },
           timeout: 10000,
+          httpsAgent,
         }
       );
 

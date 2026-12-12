@@ -4,8 +4,12 @@
  */
 require('dotenv').config();
 const axios = require('axios');
+const https = require('https');
 const config = require('../../config.json');
 const { normalizeJob } = require('../utils/helpers');
+
+// FDA network uses a corporate SSL proxy — tell axios to trust it
+const httpsAgent = new https.Agent({ rejectUnauthorized: false });
 
 const BASE_URL = 'https://data.usajobs.gov/api/search';
 
@@ -42,7 +46,7 @@ async function searchUSAJobs() {
           params.LocationName = location;
         }
 
-        const response = await axios.get(BASE_URL, { headers: HEADERS, params });
+        const response = await axios.get(BASE_URL, { headers: HEADERS, params, httpsAgent });
         const items = response.data?.SearchResult?.SearchResultItems || [];
 
         for (const item of items) {
