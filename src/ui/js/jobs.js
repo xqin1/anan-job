@@ -295,3 +295,4 @@ if (!document.getElementById('notesModalOverlay')) {
 // ── Init ──────────────────────────────────────────────────────────────────────
 loadJobs();
 loadStats();
+loadUsageBanner();

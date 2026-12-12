@@ -62,6 +62,48 @@ async function apiFetch(url, options = {}) {
   return res.json();
 }
 
+// ── API Usage Banner ──────────────────────────────────────────────────────────
+async function loadUsageBanner() {
+  const banner = document.getElementById('usageBanner');
+  if (!banner) return;
+
+  try {
+    const data = await apiFetch('/api/usage');
+    const js = data.jsearch;
+
+    // Always show the banner
+    banner.style.display = 'block';
+    banner.className = `usage-banner ${js.level === 'ok' ? '' : js.level}`;
+
+    document.getElementById('usageNumbers').textContent =
+      `${js.used} / ${js.limit} calls used this month (${js.pct}%)`;
+
+    document.getElementById('usageSearchesLeft').textContent =
+      js.searchesLeft === '∞'
+        ? '∞ searches left'
+        : `~${js.searchesLeft} full search${js.searchesLeft !== 1 ? 'es' : ''} left`;
+
+    const fill = document.getElementById('usageBarFill');
+    fill.style.width = `${Math.min(js.pct, 100)}%`;
+    fill.className = `usage-bar-fill ${js.level === 'ok' ? '' : js.level}`;
+
+    const warn = document.getElementById('usageWarning');
+    if (js.level === 'warning') {
+      warn.style.display = 'block';
+      warn.textContent = `⚠️ Over 60% of monthly API quota used. Each search costs ~${js.estimated} calls.`;
+    } else if (js.level === 'danger') {
+      warn.style.display = 'block';
+      warn.textContent = `🚨 Over 85% used! Only ~${js.searchesLeft} search${js.searchesLeft !== 1 ? 'es' : ''} left this month. JSearch will auto-skip if budget runs out.`;
+    } else {
+      warn.style.display = 'none';
+    }
+
+  } catch {
+    // Non-critical — just hide
+    if (banner) banner.style.display = 'none';
+  }
+}
+
 // ── Trigger Search ────────────────────────────────────────────────────────────
 async function triggerSearch() {
   const btn = document.getElementById('searchBtn');
@@ -77,6 +119,7 @@ async function triggerSearch() {
     // Reload data
     if (typeof loadJobs === 'function') loadJobs();
     if (typeof loadStats === 'function') loadStats();
+    loadUsageBanner();
   } catch (err) {
     showToast('❌ Search failed: ' + err.message, 'error', 5000);
   } finally {

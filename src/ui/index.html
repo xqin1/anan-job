@@ -32,6 +32,19 @@
       <div class="stat-item stat-last"><span class="stat-label" id="statUpdated">Last search: never</span></div>
     </div>
 
+    <!-- RapidAPI Usage Banner -->
+    <div id="usageBanner" class="usage-banner" style="display:none">
+      <div class="usage-banner-top">
+        <span id="usageLabel">📡 RapidAPI (JSearch)</span>
+        <span id="usageNumbers" class="usage-numbers"></span>
+        <span id="usageSearchesLeft" class="usage-searches-left"></span>
+      </div>
+      <div class="usage-bar-track">
+        <div class="usage-bar-fill" id="usageBarFill"></div>
+      </div>
+      <div id="usageWarning" class="usage-warning" style="display:none"></div>
+    </div>
+
     <!-- Filters -->
     <div class="filters">
       <input type="text" class="filter-input" id="filterKeyword" placeholder="🔎 Search title or company..." oninput="applyFilters()" />

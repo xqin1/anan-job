@@ -9,6 +9,7 @@ const cron = require('node-cron');
 const storage = require('../utils/storage');
 const { runFullSearch } = require('../api/index');
 const { getNeoGovManualLinks } = require('../api/neogov');
+const { estimateCalls } = require('../api/jsearch');
 const { getStatusInfo, STATUS_OPTIONS } = require('../utils/helpers');
 const config = require('../../config.json');
 
@@ -153,6 +154,35 @@ app.get('/api/stats', (req, res) => {
 // GET manual links
 app.get('/api/links', (req, res) => {
   res.json({ links: getNeoGovManualLinks() });
+});
+
+// GET API usage stats
+app.get('/api/usage', (req, res) => {
+  const data = storage.getApiUsage();
+  const js   = data.jsearch;
+  const estimated = estimateCalls();
+  const remaining = Math.max(0, js.monthlyLimit - js.callsThisMonth);
+  const pct = Math.round((js.callsThisMonth / js.monthlyLimit) * 100);
+
+  // Warn levels: green < 60%, yellow 60-85%, red > 85%
+  const level = pct >= 85 ? 'danger' : pct >= 60 ? 'warning' : 'ok';
+
+  // Rough projection: how many more full searches can we afford?
+  const searchesLeft = estimated > 0 ? Math.floor(remaining / estimated) : '∞';
+
+  res.json({
+    jsearch: {
+      used:         js.callsThisMonth,
+      limit:        js.monthlyLimit,
+      remaining,
+      pct,
+      level,          // 'ok' | 'warning' | 'danger'
+      estimated,      // calls per search
+      searchesLeft,   // estimated searches remaining this month
+      month:          new Date().toLocaleString('en-US', { month: 'long', year: 'numeric' }),
+      history:        js.history.slice(0, 10),
+    },
+  });
 });
 
 // GET scheduled search config
